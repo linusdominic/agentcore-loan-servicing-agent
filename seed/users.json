@@ -1,0 +1,7 @@
+[
+  { "username": "ana", "role": "borrower", "borrower_id": "B-1001", "email": "ana@example.com" },
+  { "username": "ben", "role": "borrower", "borrower_id": "B-2002", "email": "ben@example.com" },
+  { "username": "mallory", "role": "borrower", "borrower_id": "B-3003", "email": "mallory@example.com" },
+  { "username": "rita", "role": "servicing_rep", "email": "rita@example.com" },
+  { "username": "sam", "role": "hardship_specialist", "email": "sam@example.com" }
+]

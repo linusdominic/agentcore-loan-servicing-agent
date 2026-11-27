@@ -1,0 +1,129 @@
+# The local stack: an AWS emulator, a pinned Terraform, and the three services this
+# repository runs itself (token issuer, tool gateway, agent runtime).
+#
+# Nothing here has AWS credentials. The emulator accepts any non-empty key pair and
+# every container is given the literal pair test/test, the emulator endpoint and no
+# credential files. ~/.aws is not mounted anywhere.
+
+name: agentcore-loan-agent
+
+x-emulator-env: &emulator-env
+  AWS_ACCESS_KEY_ID: test
+  AWS_SECRET_ACCESS_KEY: test
+  AWS_REGION: us-east-1
+  AWS_DEFAULT_REGION: us-east-1
+  AWS_ENDPOINT_URL: http://floci:4566
+  AWS_SHARED_CREDENTIALS_FILE: /dev/null
+  AWS_CONFIG_FILE: /dev/null
+  AWS_EC2_METADATA_DISABLED: "true"
+
+services:
+  floci:
+    image: floci/floci:2.5.0
+    ports:
+      # Loopback only, and not the emulator's default 4566.
+      - "127.0.0.1:${EMULATOR_PORT:-45670}:4566"
+    environment:
+      FLOCI_HOSTNAME: floci
+      FLOCI_STORAGE_MODE: memory
+      FLOCI_DEFAULT_REGION: us-east-1
+      # Lambda functions run as sibling containers. Put them on this compose network
+      # so they can reach the emulator by service name.
+      FLOCI_SERVICES_DOCKER_NETWORK: agentcore-loan-agent_default
+      FLOCI_SERVICES_LAMBDA_DOCKER_NETWORK: agentcore-loan-agent_default
+      FLOCI_SERVICES_LAMBDA_POLL_INTERVAL_MS: "50"
+    volumes:
+      # Required: the emulator starts one container per Lambda execution environment.
+      - /var/run/docker.sock:/var/run/docker.sock
+    mem_limit: 768m
+    cpus: 2
+    healthcheck:
+      # The image has no curl, wget or grep; bash can open the socket itself.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/4566 && printf 'GET /_floci/health HTTP/1.0\\r\\n\\r\\n' >&3 && read -r line <&3 && [[ $$line == *200* ]]"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # What AgentCore Gateway and AgentCore Policy do in AWS: MCP in front of the tool
+  # functions, with the caller's token verified and the Cedar policies in policy/
+  # evaluated before any function is invoked.
+  gateway:
+    build: .
+    image: agentcore-loan-agent:local
+    command: ["python", "-m", "servicing.gateway"]
+    env_file:
+      # Written by `make deploy` from the Terraform outputs.
+      - path: .run/stack.env
+        required: false
+    environment:
+      <<: *emulator-env
+      SERVICING_ENV: local
+      PORT: "8081"
+      TRACE_EXPORTER: jsonl
+      TRACE_FILE: /traces/gateway.jsonl
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-45672}:8081"
+    volumes:
+      - ./.run/traces:/traces
+    depends_on:
+      floci:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/healthz', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    mem_limit: 384m
+
+  # What AgentCore Runtime hosts in AWS: the same container, serving /invocations and
+  # /ping on 8080. The model is the scripted one; Bedrock is refused in this mode.
+  agent:
+    build: .
+    image: agentcore-loan-agent:local
+    command: ["python", "-m", "servicing.agent"]
+    env_file:
+      - path: .run/stack.env
+        required: false
+    environment:
+      <<: *emulator-env
+      SERVICING_ENV: local
+      AGENT_MODEL: scripted
+      GUARDRAIL_BACKEND: local
+      MEMORY_RECORDS_BACKEND: dynamodb
+      GATEWAY_URL: http://gateway:8081/mcp
+      TRACE_EXPORTER: jsonl
+      TRACE_FILE: /traces/agent.jsonl
+      AGENT_MAX_TURNS: ${AGENT_MAX_TURNS:-8}
+      AGENT_MAX_TOTAL_TOKENS: ${AGENT_MAX_TOTAL_TOKENS:-20000}
+      AGENT_TIME_BUDGET_SECONDS: ${AGENT_TIME_BUDGET_SECONDS:-30}
+    ports:
+      - "127.0.0.1:${AGENT_PORT:-45671}:8080"
+    volumes:
+      - ./.run/traces:/traces
+    depends_on:
+      gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/ping', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    mem_limit: 512m
+
+  terraform:
+    image: hashicorp/terraform:1.17.2
+    profiles: ["tools"]
+    working_dir: /workspace/infra/envs/local
+    volumes:
+      - .:/workspace
+      - terraform-plugins:/plugin-cache
+    environment:
+      <<: *emulator-env
+      TF_IN_AUTOMATION: "1"
+      TF_INPUT: "0"
+      TF_PLUGIN_CACHE_DIR: /plugin-cache
+      TF_PLUGIN_CACHE_MAY_BREAK_DEPENDENCY_LOCK_FILE: "1"
+    mem_limit: 1g
+
+volumes:
+  terraform-plugins:

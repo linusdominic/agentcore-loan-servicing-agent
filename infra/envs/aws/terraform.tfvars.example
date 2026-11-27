@@ -1,0 +1,18 @@
+# Copy to terraform.tfvars and fill in. Nothing here is a secret.
+
+aws_account_id = "111122223333"
+region         = "us-east-1"
+environment    = "dev"
+
+# The tag pushed to the ECR repository this root creates (see "Deploy to AWS" in the README).
+image_tag = "2026-11-28-1"
+
+# An inference profile and the foundation model ARNs it routes to.
+bedrock_model_id = "<inference profile id>"
+bedrock_model_arns = [
+  "arn:aws:bedrock:us-east-1:111122223333:inference-profile/<inference profile id>",
+  "arn:aws:bedrock:*::foundation-model/<model id>",
+]
+
+otlp_endpoint         = "https://otel-collector.example.internal:4318"
+alert_email_addresses = ["loan-servicing-oncall@example.com"]
