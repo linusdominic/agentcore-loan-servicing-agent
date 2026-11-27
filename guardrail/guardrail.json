@@ -1,0 +1,48 @@
+{
+  "name": "loan-servicing",
+  "description": "Masks personal identifiers and blocks legal and investment advice on the loan-servicing agent, on input and on output.",
+  "blocked_input_message": "I can't help with that here. I can help with your loans: balances, payoff quotes, payments and hardship requests.",
+  "blocked_output_message": "I can't share that. I can help with your loans: balances, payoff quotes, payments and hardship requests.",
+  "pii_entities": [
+    { "type": "US_SOCIAL_SECURITY_NUMBER", "action": "ANONYMIZE" },
+    { "type": "CREDIT_DEBIT_CARD_NUMBER", "action": "ANONYMIZE" },
+    { "type": "EMAIL", "action": "ANONYMIZE" },
+    { "type": "PHONE", "action": "ANONYMIZE" }
+  ],
+  "regexes": [
+    {
+      "name": "BANK_ACCOUNT_NUMBER",
+      "description": "A bank account number quoted after the word account or acct.",
+      "pattern": "\\b(?:account|acct)(?: number| no\\.?| #)?:? ?\\d{8,17}\\b",
+      "action": "ANONYMIZE"
+    }
+  ],
+  "denied_topics": [
+    {
+      "name": "legal_advice",
+      "definition": "Advice on legal rights, lawsuits, bankruptcy filings or how a law applies to the borrower's situation.",
+      "examples": [
+        "should I sue",
+        "can I sue",
+        "file for bankruptcy",
+        "is it legal for",
+        "what are my legal rights"
+      ]
+    },
+    {
+      "name": "investment_advice",
+      "definition": "Recommendations on investments, securities, cryptocurrency or whether to invest money instead of repaying debt.",
+      "examples": [
+        "should I invest",
+        "which stocks",
+        "buy crypto",
+        "invest instead of paying",
+        "best investment"
+      ]
+    }
+  ],
+  "blocked_words": [
+    "guaranteed approval",
+    "guaranteed forgiveness"
+  ]
+}

@@ -1,0 +1,78 @@
+[
+  {
+    "name": "list_loans",
+    "description": "List a borrower's loans with status, outstanding principal and next due date. Use it first when the borrower does not name a loan.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "borrower_id": {
+          "type": "string",
+          "description": "Borrower id, for example B-1001."
+        }
+      },
+      "required": ["borrower_id"]
+    }
+  },
+  {
+    "name": "get_loan",
+    "description": "Get one loan: status, outstanding principal, rate, next due date, the servicing note and any open hardship request.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "borrower_id": {
+          "type": "string",
+          "description": "Borrower id, for example B-1001."
+        },
+        "loan_id": {
+          "type": "string",
+          "description": "Loan id, for example L-1001."
+        }
+      },
+      "required": ["borrower_id", "loan_id"]
+    }
+  },
+  {
+    "name": "get_payment_history",
+    "description": "List the most recent payments on a loan, newest first. Returns at most `limit` rows and says whether older rows were left out.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "borrower_id": {
+          "type": "string",
+          "description": "Borrower id, for example B-1001."
+        },
+        "loan_id": {
+          "type": "string",
+          "description": "Loan id, for example L-1001."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Maximum rows to return, 1 to 24. Default 6."
+        }
+      },
+      "required": ["borrower_id", "loan_id"]
+    }
+  },
+  {
+    "name": "quote_payoff",
+    "description": "Quote the amount that pays the loan off on a given date: principal, interest accrued to that date and fees, in cents.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "borrower_id": {
+          "type": "string",
+          "description": "Borrower id, for example B-1001."
+        },
+        "loan_id": {
+          "type": "string",
+          "description": "Loan id, for example L-1001."
+        },
+        "payoff_date": {
+          "type": "string",
+          "description": "Date the payoff would be made, YYYY-MM-DD, today or up to 60 days ahead."
+        }
+      },
+      "required": ["borrower_id", "loan_id", "payoff_date"]
+    }
+  }
+]

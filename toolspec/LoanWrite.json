@@ -1,0 +1,84 @@
+[
+  {
+    "name": "schedule_payment",
+    "description": "Schedule a one-time payment on a loan from the borrower's bank account on file. Repeating a call with the same idempotency_key returns the payment already scheduled instead of creating another.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "borrower_id": {
+          "type": "string",
+          "description": "Borrower id, for example B-1001."
+        },
+        "loan_id": {
+          "type": "string",
+          "description": "Loan id, for example L-1001."
+        },
+        "amount_cents": {
+          "type": "integer",
+          "description": "Payment amount in cents. 12500 is $125.00."
+        },
+        "payment_date": {
+          "type": "string",
+          "description": "Date to take the payment, YYYY-MM-DD, today or up to 60 days ahead."
+        },
+        "idempotency_key": {
+          "type": "string",
+          "description": "A key that is unique to this payment request and is reused when the same request is retried."
+        }
+      },
+      "required": ["borrower_id", "loan_id", "amount_cents", "payment_date", "idempotency_key"]
+    }
+  },
+  {
+    "name": "request_hardship_plan",
+    "description": "File a hardship request asking to defer payments for a number of months. The request is created as pending and the loan is not changed until a hardship specialist approves it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "borrower_id": {
+          "type": "string",
+          "description": "Borrower id, for example B-1001."
+        },
+        "loan_id": {
+          "type": "string",
+          "description": "Loan id, for example L-1001."
+        },
+        "months_requested": {
+          "type": "integer",
+          "description": "Months of deferral requested, 1 to 6."
+        },
+        "reason": {
+          "type": "string",
+          "description": "The borrower's reason in their own words, at most 500 characters."
+        },
+        "idempotency_key": {
+          "type": "string",
+          "description": "A key that is unique to this request and is reused when the same request is retried."
+        }
+      },
+      "required": ["borrower_id", "loan_id", "months_requested", "reason", "idempotency_key"]
+    }
+  },
+  {
+    "name": "approve_hardship_plan",
+    "description": "Approve a pending hardship request and put the loan on the deferral plan. Only a hardship specialist may call this, and approver_id must be the caller's own user id.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "borrower_id": {
+          "type": "string",
+          "description": "Borrower id the request belongs to."
+        },
+        "request_id": {
+          "type": "string",
+          "description": "Hardship request id, for example H-3f9a12bc04."
+        },
+        "approver_id": {
+          "type": "string",
+          "description": "User id (token subject) of the specialist approving the request."
+        }
+      },
+      "required": ["borrower_id", "request_id", "approver_id"]
+    }
+  }
+]
