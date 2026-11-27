@@ -1,0 +1,9 @@
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src
+!policy
+!toolspec
+!guardrail
+**/__pycache__
